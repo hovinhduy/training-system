@@ -80,6 +80,100 @@ public class ContentService {
                 return lessonRepository.save(lesson);
         }
 
+        public Module updateModule(Integer courseId, Integer moduleId, ModuleRequest request) {
+                Course course = courseRepository.findById(courseId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy khoá học với ID: " + courseId));
+
+                Module module = moduleRepository.findById(moduleId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy module với ID: " + moduleId));
+
+                if (!module.getCourse().getId().equals(course.getId())) {
+                        throw new RuntimeException("Module không thuộc khoá học này");
+                }
+
+                module.setTitle(request.getTitle());
+                return moduleRepository.save(module);
+        }
+
+        public void deleteModule(Integer courseId, Integer moduleId) {
+                Course course = courseRepository.findById(courseId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy khoá học với ID: " + courseId));
+                Module module = moduleRepository.findById(moduleId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy module với ID: " + moduleId));
+                if (!module.getCourse().getId().equals(course.getId())) {
+                        throw new RuntimeException("Module không thuộc khoá học này");
+                }
+
+                // Xoá toàn bộ lesson thuộc module trước để tránh lỗi ràng buộc khoá ngoại
+                List<Lesson> lessons = lessonRepository.findByModule(module);
+                if (!lessons.isEmpty()) {
+                        lessonRepository.deleteAll(lessons);
+                }
+
+                int removedOrder = module.getOrderIndex();
+                moduleRepository.delete(module);
+
+                // Cập nhật lại orderIndex cho các module còn lại trong khoá học
+                List<Module> remainingModules = moduleRepository.findByCourse(course);
+                for (Module m : remainingModules) {
+                        if (m.getOrderIndex() != null && m.getOrderIndex() > removedOrder) {
+                                m.setOrderIndex(m.getOrderIndex() - 1);
+                        }
+                }
+                moduleRepository.saveAll(remainingModules);
+        }
+
+        public Lesson updateLesson(Integer courseId, Integer moduleId, Integer lessonId, LessonRequest request) {
+                Course course = courseRepository.findById(courseId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy khoá học với ID: " + courseId));
+                Module module = moduleRepository.findById(moduleId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy module với ID: " + moduleId));
+                if (!module.getCourse().getId().equals(course.getId())) {
+                        throw new RuntimeException("Module không thuộc khoá học này");
+                }
+
+                Lesson lesson = lessonRepository.findById(lessonId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học với ID: " + lessonId));
+                if (!lesson.getModule().getId().equals(module.getId())) {
+                        throw new RuntimeException("Bài học không thuộc module này");
+                }
+
+                lesson.setTitle(request.getTitle());
+                lesson.setType(request.getType());
+                lesson.setContent(request.getContent());
+                lesson.setVideoUrl(request.getVideoUrl());
+                lesson.setDurationInSeconds(request.getDurationInSeconds());
+                return lessonRepository.save(lesson);
+        }
+
+        public void deleteLesson(Integer courseId, Integer moduleId, Integer lessonId) {
+                Course course = courseRepository.findById(courseId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy khoá học với ID: " + courseId));
+                Module module = moduleRepository.findById(moduleId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy module với ID: " + moduleId));
+                if (!module.getCourse().getId().equals(course.getId())) {
+                        throw new RuntimeException("Module không thuộc khoá học này");
+                }
+
+                Lesson lesson = lessonRepository.findById(lessonId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học với ID: " + lessonId));
+                if (!lesson.getModule().getId().equals(module.getId())) {
+                        throw new RuntimeException("Bài học không thuộc module này");
+                }
+
+                int removedOrder = lesson.getOrderIndex() == null ? Integer.MAX_VALUE : lesson.getOrderIndex();
+                lessonRepository.delete(lesson);
+
+                // Cập nhật lại orderIndex cho các bài học còn lại trong module
+                List<Lesson> remainingLessons = lessonRepository.findByModule(module);
+                for (Lesson l : remainingLessons) {
+                        if (l.getOrderIndex() != null && l.getOrderIndex() > removedOrder) {
+                                l.setOrderIndex(l.getOrderIndex() - 1);
+                        }
+                }
+                lessonRepository.saveAll(remainingLessons);
+        }
+
         public Question addQuestionToModule(Integer courseId, Integer moduleId, Integer lessonId,
                         QuestionRequest request) {
                 Course course = courseRepository.findById(courseId)

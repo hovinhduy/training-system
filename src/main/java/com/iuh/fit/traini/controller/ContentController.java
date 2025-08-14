@@ -53,6 +53,48 @@ public class ContentController {
         return ResponseEntity.ok(ApiResponse.success(response, "Tạo bài học thành công"));
     }
 
+    @Operation(summary = "Cập nhật module của khoá học")
+    @PutMapping("/modules/{moduleId}")
+    @PreAuthorize("hasAnyRole('TRAINER','ADMIN')")
+    public ResponseEntity<ApiResponse<ModuleResponse>> updateModule(@PathVariable Integer courseId,
+            @PathVariable Integer moduleId,
+            @Valid @RequestBody ModuleRequest request) {
+        Module module = contentService.updateModule(courseId, moduleId, request);
+        ModuleResponse response = CourseMapper.toModuleResponse(module, null);
+        return ResponseEntity.ok(ApiResponse.success(response, "Cập nhật module thành công"));
+    }
+
+    @Operation(summary = "Xoá module khỏi khoá học")
+    @DeleteMapping("/modules/{moduleId}")
+    @PreAuthorize("hasAnyRole('TRAINER','ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> deleteModule(@PathVariable Integer courseId,
+            @PathVariable Integer moduleId) {
+        contentService.deleteModule(courseId, moduleId);
+        return ResponseEntity.ok(ApiResponse.success("Xoá module thành công"));
+    }
+
+    @Operation(summary = "Cập nhật bài học trong module")
+    @PutMapping("/modules/{moduleId}/lessons/{lessonId}")
+    @PreAuthorize("hasAnyRole('TRAINER','ADMIN')")
+    public ResponseEntity<ApiResponse<LessonResponse>> updateLesson(@PathVariable Integer courseId,
+            @PathVariable Integer moduleId,
+            @PathVariable Integer lessonId,
+            @Valid @RequestBody LessonRequest request) {
+        Lesson lesson = contentService.updateLesson(courseId, moduleId, lessonId, request);
+        LessonResponse response = CourseMapper.toLessonResponse(lesson);
+        return ResponseEntity.ok(ApiResponse.success(response, "Cập nhật bài học thành công"));
+    }
+
+    @Operation(summary = "Xoá bài học khỏi module")
+    @DeleteMapping("/modules/{moduleId}/lessons/{lessonId}")
+    @PreAuthorize("hasAnyRole('TRAINER','ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> deleteLesson(@PathVariable Integer courseId,
+            @PathVariable Integer moduleId,
+            @PathVariable Integer lessonId) {
+        contentService.deleteLesson(courseId, moduleId, lessonId);
+        return ResponseEntity.ok(ApiResponse.success("Xoá bài học thành công"));
+    }
+
     @Operation(summary = "Thêm câu hỏi vào bài học QUIZ trong module")
     @PostMapping("/modules/{moduleId}/lessons/{lessonId}/questions")
     @PreAuthorize("hasAnyRole('TRAINER','ADMIN')")
